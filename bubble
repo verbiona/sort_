@@ -1,0 +1,71 @@
+#include <fstream>
+#include <iostream>
+#include <cstdlib>
+#include <ctime>
+#include <string>
+#include <chrono>
+using namespace std;
+
+const int N = 10000, msize = 16384, sizes[] = { 512, 1024, 2048, 4096, 8192, 16384 }; 
+
+void best(int* array, int n)
+{
+    for (int i = 0; i < n; ++i) array[i] = i;        
+}
+
+void worst(int* array, int n)
+{
+    for (int i = 0; i < n; ++i) array[i] = n - 1 - i; 
+}
+
+void average(int* array, int n)
+{
+    for (int i = 0; i < n; ++i) array[i] = rand();  
+}
+
+unsigned long long bubble_sort(int* a, int n) 
+{
+    unsigned long long count= 0;
+    for (int i = 0; i < n - 1; ++i)
+        for (int j = 0; j < n - 1 - i; ++j)
+        {
+            ++count;
+            if (a[j] > a[j + 1])
+            {
+                swap(a[j], a[j + 1]);
+                ++count; 
+            }
+        }
+    return count;
+}
+
+void run(void (*fill)(int*, int), const char* type, int n, int* arr, ofstream& file)
+{
+    unsigned long long sum = 0;
+    double total_time = 0.0;   
+    for (int j = 0; j < N; j++)
+    {
+        fill(arr, n); 
+        auto start = chrono::high_resolution_clock::now();
+        sum += bubble_sort(arr, n);
+        auto end = chrono::high_resolution_clock::now();  
+        total_time += chrono::duration_cast<chrono::microseconds>(end - start).count();
+    }
+    file << type << ";" << n << ";" << sum / N << ";" << total_time / N << "\n";
+}
+
+int main()
+{
+    srand(time(NULL)); 
+    ofstream file("bubble.csv"); 
+    file << "type;size;bubble_op;bubble_time\n";
+    int arr[msize]; 
+    for (int n : sizes)
+    {
+        run(average, "average", n, arr, file);
+        run(best, "best", n, arr, file);
+        run(worst, "worst", n, arr, file);
+    }
+    cout << '0' << endl;
+    file.close();
+}
